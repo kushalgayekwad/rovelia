@@ -1,15 +1,35 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from db import init_db, list_jobs, update_status
 from ingest import run_ingestion
 
-app = FastAPI(title="ApplyFlow Backend")
+INDEX_FILE = Path(__file__).parent / "index.html"
+scheduler = BackgroundScheduler()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    scheduler.add_job(
+        run_ingestion, "interval", hours=4, id="auto_ingest", replace_existing=True
+    )
+    scheduler.start()
+    yield
+    scheduler.shutdown()
+
+
+app = FastAPI(title="Rovelia Backend", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Tighten to your local origin if hosted
+    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -19,9 +39,11 @@ class StatusUpdate(BaseModel):
     status: str
 
 
-@app.on_event("startup")
-def on_startup() -> None:
-    init_db()
+@app.get("/")
+def serve_home():
+    if INDEX_FILE.exists():
+        return FileResponse(INDEX_FILE)
+    return {"status": "Rovelia API running", "docs": "/docs"}
 
 
 @app.get("/health")
