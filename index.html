@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rovelia — Making Job Hunting Easy...</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rv-canvas: #F5F7FA;
+      --rv-surface: #FFFFFF;
+      --rv-border: #E2E8F0;
+      --rv-ink: #0A0A0A;
+      --rv-cobalt: #1204A8;
+      --rv-blue: #1D4ED8;
+      --rv-emerald: #059669;
+      --rv-rose: #E11D48;
+      --rv-amber: #D97706;
+    }
+    html, body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--rv-canvas);
+      color: var(--rv-ink);
+    }
+    .tab-panel.hidden { display: none; }
+    .gauge-transition { transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes spinFast {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast { animation: spinFast 0.75s linear infinite; }
+    .drag-over {
+      border-color: #1D4ED8 !important;
+      background-color: #EFF6FF !important;
+    }
+    /* Hide scrollbars nicely on horizontal tab strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      header, nav, .no-print, #toastContainer { display: none !important; }
+      body { background: #FFFFFF !important; }
+      #printArea {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F5F7FA] text-[#0A0A0A] min-h-screen flex flex-col">
+
+  <!-- ==================== 1. TOP HEADER & NAV BAR ==================== -->
+  <header class="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 no-print">
+    <!-- Top Row: Exact Rovelia SVG Logo, Backend Status Pill, Global Search -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-slate-100">
+        <!-- Left: Logo + Backend Connection Status -->
+        <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+          <!-- Exact Rovelia Wordmark SVG -->
+          <button type="button" data-tab="discover" class="shrink-0 focus:outline-none" aria-label="Rovelia Home">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 52" class="h-10 sm:h-11 w-auto" role="img" aria-label="Rovelia — Making Job Hunting Easy...">
+              <text x="2" y="34" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="36" font-weight="800" letter-spacing="-1.2">
+                <tspan fill="#1204A8">Rov</tspan><tspan fill="#000000">elia</tspan>
+              </text>
+              <text x="68" y="47" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="8.6" font-weight="600" fill="#0A0A0A" letter-spacing="0.15">Making Job Hunting Easy...</text>
+            </svg>
+          </button>
+
+          <!-- Live Backend Status Badge -->
+          <button id="backendStatusBadge" type="button" title="Click to test/retry GET /health" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-semibold transition hover:opacity-90 whitespace-nowrap">
+            <span id="backendStatusDot" class="w-2 h-2 rounded-full bg-[#D97706]"></span>
+            <span id="backendStatusText">Offline — Sample Mode</span>
+          </button>
+        </div>
+
+        <!-- Right: Global Search + Avatar -->
+        <div class="flex items-center gap-2.5 flex-1 sm:flex-initial justify-end min-w-[200px]">
+          <div class="relative w-full sm:w-64 lg:w-72">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input id="globalSearchInput" type="text" placeholder="Search jobs, companies, skills..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] focus:bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30 focus:border-[#1D4ED8] transition" />
+          </div>
+          <button id="headerAvatarBtn" type="button" data-tab="profile" title="Master Profile" class="w-8 h-8 rounded-full bg-[#1204A8] text-white text-xs font-bold flex items-center justify-center shrink-0 hover:bg-[#1D4ED8] transition">GK</button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Primary Tab Navigation + Add Custom Job -->
+      <div class="flex items-center justify-between gap-3">
+        <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Primary Tabs">
+          <button type="button" data-tab="discover" class="nav-tab inline-flex items-center gap-1.5 px-3 py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-[#1D4ED8] text-[#1204A8] whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span>Discover &amp; Auto-Apply</span>
+          </button>
+          <button type="button" data-tab="optimizer" class="nav-tab inline-flex items-center gap-1.5 px-3 py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-600 hover:text-[#0A0A0A] whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>ATS Resume Optimizer</span>
+          </button>
+          <button type="button" data-tab="tracker" class="nav-tab inline-flex items-center gap-1.5 px-3 py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-600 hover:text-[#0A0A0A] whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span>Application Tracker</span>
+            <span class="hidden sm:inline px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-500">Kanban</span>
+          </button>
+          <button type="button" data-tab="profile" class="nav-tab inline-flex items-center gap-1.5 px-3 py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-600 hover:text-[#0A0A0A] whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <span>Master Profile &amp; Templates</span>
+          </button>
+          <button type="button" data-tab="analytics" class="nav-tab inline-flex items-center gap-1.5 px-3 py-3 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-600 hover:text-[#0A0A0A] whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>Analytics &amp; Insights</span>
+          </button>
+        </nav>
+
+        <button id="openAddJobBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold shadow-sm transition my-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Add Custom Job</span>
+          <span class="sm:hidden">Add</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 space-y-5">
+
+    <!-- 2. COMPACT KPI STRIP (4 White Rounded Cards) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 no-print" aria-label="Key performance metrics">
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#1204A8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Total Applied
+          </p>
+          <p id="kpiApplied" class="text-2xl font-extrabold text-[#0A0A0A] mt-1">0</p>
+          <p id="kpiAppliedSub" class="text-[11px] font-semibold text-[#059669] mt-0.5">+0 this week</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#1D4ED8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Active Interviews
+          </p>
+          <p id="kpiInterviews" class="text-2xl font-extrabold text-[#0A0A0A] mt-1">0</p>
+          <p id="kpiInterviewSub" class="text-[11px] text-slate-500 mt-0.5 truncate max-w-[160px]">None scheduled</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#059669]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Average ATS Match
+          </p>
+          <p id="kpiAvgAts" class="text-2xl font-extrabold text-[#0A0A0A] mt-1">0%</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Across visible roles</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#1204A8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Daily Goal
+          </p>
+          <p id="kpiGoalText" class="text-xl font-extrabold text-[#0A0A0A] mt-1">0/10 <span class="text-xs font-semibold text-slate-500">Applied</span></p>
+        </div>
+        <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+          <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="#E2E8F0" stroke-width="4.5"></circle>
+            <circle id="kpiGoalRing" class="gauge-transition" cx="24" cy="24" r="19" fill="none" stroke="#1D4ED8" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38"></circle>
+          </svg>
+          <span id="kpiGoalPct" class="absolute text-[10px] font-bold text-[#1204A8]">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. DISCOVER & AUTO-APPLY TAB (2-COLUMN HUB) ==================== -->
+    <section id="tab-discover" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN (7/12): Filters, Batch Bar & Job Cards -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-[#0A0A0A]">Discover &amp; Multi-Apply Hub</h2>
+            <div class="flex items-center gap-2">
+              <button id="refreshJobsBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>Refresh</span>
+              </button>
+              <button id="syncLiveJobsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                <svg id="syncBtnIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span id="syncBtnLabel">Sync Live Jobs</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm space-y-3">
+            <!-- Header count -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p id="discoverCountLabel" class="text-xs font-bold text-slate-700">Live Job Listings (0 found)</p>
+              <button id="clearFiltersBtn" type="button" class="text-xs font-semibold text-[#1D4ED8] hover:underline">Reset filters</button>
+            </div>
+
+            <!-- Search & Mode Dropdown -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-7 relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <input id="discoverSearchInput" type="text" placeholder="Search software, support, cloud engineer..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30 focus:border-[#1D4ED8]" />
+              </div>
+              <div class="sm:col-span-5">
+                <select id="modeFilter" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30">
+                  <option value="All">All Modes (Remote, Hybrid, Onsite)</option>
+                  <option value="Remote">Remote only</option>
+                  <option value="Hybrid">Hybrid only</option>
+                  <option value="Onsite">Onsite only</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Clickable Source Filter Chips -->
+            <div id="sourceChipsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+            <!-- Contextual Batch Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input id="selectAllVisible" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8]" />
+                <span id="selectedCountLabel">0 jobs selected</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="openBatchModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition">Batch Auto-Apply (0)</button>
+                <button id="analyzeBatchFitBtn" type="button" class="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Analyze ATS Fit</button>
+              </div>
+            </div>
+
+            <!-- Job Cards Stack -->
+            <div id="jobsListContainer" class="space-y-2.5 pt-1"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN (5/12): Sticky Live ATS Resume Optimizer & Batch Review Panel -->
+        <aside class="lg:col-span-5 xl:col-span-4 space-y-3 lg:sticky lg:top-32">
+          <h2 class="text-base font-bold text-[#0A0A0A]">ATS Resume Optimizer &amp; Batch Review</h2>
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+            <!-- Focused Job Header -->
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Focused Role</p>
+                <h3 id="sideJobTitle" class="text-sm font-bold text-[#0A0A0A] truncate">Select a job</h3>
+                <p id="sideJobCompany" class="text-xs text-slate-500 truncate">—</p>
+              </div>
+              <button id="sideOpenFullOptBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-semibold hover:bg-blue-100 shrink-0 transition">Full Editor →</button>
+            </div>
+
+            <!-- Semicircular ATS Fit Rating Gauge -->
+            <div class="flex flex-col items-center pt-1">
+              <div class="relative w-48 h-28 flex items-end justify-center overflow-hidden">
+                <svg class="w-48 h-28" viewBox="0 0 200 110">
+                  <defs>
+                    <linearGradient id="atsGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#1D4ED8" />
+                      <stop offset="100%" stop-color="#059669" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#E2E8F0" stroke-width="14" stroke-linecap="round" />
+                  <path id="sideGaugeArc" class="gauge-transition" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#atsGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
+                </svg>
+                <div class="absolute bottom-1 flex flex-col items-center">
+                  <span id="sideAtsPct" class="text-3xl font-extrabold text-[#059669]">0%</span>
+                  <span class="text-[11px] font-semibold text-slate-500">ATS Fit Rating</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Missing Keyword Analysis -->
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <h4 class="text-xs font-bold text-[#0A0A0A]">Missing Keyword Analysis</h4>
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-semibold text-slate-500">Matched Skills</p>
+                <div id="sideMatchedPills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-semibold text-slate-500">Missing / Suggested Keywords <span class="font-normal text-slate-400">(click to inject)</span></p>
+                <div id="sideMissingPills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Tailored Bullet Preview -->
+            <div class="space-y-1.5 pt-2 border-t border-slate-100">
+              <p class="text-xs font-bold text-[#0A0A0A]">Tailored Bullet Preview</p>
+              <ul id="sideBulletPreview" class="bg-[#F5F7FA] border border-[#E2E8F0] rounded-xl p-3 space-y-1.5 text-[11px] text-slate-700 list-disc pl-6 leading-relaxed"></ul>
+            </div>
+
+            <!-- Side Panel Actions -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="sidePrintPdfBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Tailored PDF</span>
+              </button>
+              <button id="sideApplyBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold shadow-sm transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Batch / Apply</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ATS RESUME OPTIMIZER TAB ==================== -->
+    <section id="tab-optimizer" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Editor Column -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-[#0A0A0A]">Target Job Description</h2>
+              <button id="optUseCustomJdBtn" type="button" class="text-xs font-semibold text-[#1D4ED8] hover:underline">Paste Custom JD</button>
+            </div>
+            <select id="optJobSelect" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"></select>
+            <textarea id="optJdTextarea" rows="4" placeholder="Job description loads here, or paste a custom JD..." class="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"></textarea>
+          </div>
+
+          <div id="printArea" class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+              <h2 class="text-sm font-bold text-[#0A0A0A]">Resume Editor</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="optResumeSelect" class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs bg-white"></select>
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F5F7FA] hover:bg-slate-200/70 text-xs font-semibold text-slate-700 cursor-pointer transition">
+                  Upload .txt/.md
+                  <input id="optUploadInput" type="file" accept=".txt,.md,text/plain" class="hidden" />
+                </label>
+                <button id="loadSampleResumeBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F5F7FA] hover:bg-slate-200/70 text-xs font-semibold text-slate-700 transition">Load Sample Resume</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+              <div class="inline-flex rounded-xl border border-[#E2E8F0] p-0.5 bg-[#F5F7FA]">
+                <button id="optViewCleanBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#0A0A0A] shadow-sm">Clean Editor</button>
+                <button id="optViewCompareBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0A0A0A]">Side-by-Side Compare</button>
+              </div>
+              <button id="autoOptimizeBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">Auto-Optimize Resume</button>
+            </div>
+
+            <div id="optCleanWrap">
+              <textarea id="optResumeTextarea" rows="14" class="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] text-xs sm:text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"></textarea>
+            </div>
+            <div id="optCompareWrap" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Original Baseline</p>
+                <textarea id="optOriginalTextarea" rows="14" readonly class="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] text-xs font-mono text-slate-600 leading-relaxed"></textarea>
+              </div>
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#059669]">Optimized Draft</p>
+                <textarea id="optOptimizedMirror" rows="14" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-[#ECFDF5]/40 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#059669]/30"></textarea>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 no-print">
+              <button id="saveResumeVersionBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold shadow-sm transition">Save as New Resume Version</button>
+              <button id="copyOptimizedBtn" type="button" class="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Copy Text</button>
+              <button id="downloadTxtBtn" type="button" class="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Download .txt</button>
+              <button id="printPdfBtn" type="button" class="px-3 py-2 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-semibold transition">Print / Save PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Score & Breakdown Column -->
+        <div class="lg:col-span-5 space-y-4 no-print">
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+            <h2 class="text-sm font-bold text-[#0A0A0A]">Real-Time ATS Score</h2>
+            <div class="flex flex-col items-center">
+              <div class="relative w-36 h-36 flex items-center justify-center">
+                <svg class="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E8F0" stroke-width="10"></circle>
+                  <circle id="atsGaugeRing" class="gauge-transition" cx="60" cy="60" r="50" fill="none" stroke="#059669" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                </svg>
+                <div class="absolute flex flex-col items-center">
+                  <span id="atsScoreValue" class="text-3xl font-extrabold text-[#0A0A0A]">0%</span>
+                  <span id="atsScoreLabel" class="text-[11px] font-semibold text-slate-500">Needs Work</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-slate-100">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-slate-700">Keyword Match (45%)</span>
+                  <span id="bdKeywordVal">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div id="bdKeywordBar" class="h-full bg-[#1D4ED8] rounded-full transition-all duration-300" style="width:0%"></div></div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-slate-700">Title Alignment (20%)</span>
+                  <span id="bdTitleVal">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div id="bdTitleBar" class="h-full bg-[#1204A8] rounded-full transition-all duration-300" style="width:0%"></div></div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-slate-700">Impact &amp; Action Verbs (20%)</span>
+                  <span id="bdImpactVal">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div id="bdImpactBar" class="h-full bg-[#059669] rounded-full transition-all duration-300" style="width:0%"></div></div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-slate-700">Formatting (15%)</span>
+                  <span id="bdFormatVal">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div id="bdFormatBar" class="h-full bg-sky-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#059669]">Matched Keywords</h3>
+                <span id="matchedCount" class="text-xs font-bold text-[#059669]">0</span>
+              </div>
+              <div id="matchedChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="border-t border-slate-100 pt-3">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#E11D48]">Missing Keywords (click to inject)</h3>
+                <span id="missingCount" class="text-xs font-bold text-[#E11D48]">0</span>
+              </div>
+              <div id="missingChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. APPLICATION TRACKER TAB ==================== -->
+    <section id="tab-tracker" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl border border-[#E2E8F0] p-1 bg-[#F5F7FA]">
+          <button id="trackerViewKanban" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0A0A0A] shadow-sm">Kanban Board</button>
+          <button id="trackerViewTable" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0A0A0A]">Table View</button>
+        </div>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-semibold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+
+      <div id="kanbanBoard" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+
+      <div id="trackerTableWrap" class="hidden bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead>
+            <tr class="border-b border-[#E2E8F0] bg-[#F5F7FA] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-4 py-3 cursor-pointer hover:text-[#0A0A0A]" data-sort="title">Role ↕</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-[#0A0A0A]" data-sort="company">Company ↕</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-[#0A0A0A]" data-sort="source">Source ↕</th>
+              <th class="px-4 py-3">Location</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-[#0A0A0A]" data-sort="status">Status ↕</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-[#0A0A0A]" data-sort="datePosted">Updated ↕</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="trackerTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 7. MASTER PROFILE & TEMPLATES TAB ==================== -->
+    <section id="tab-profile" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-[#0A0A0A]">Master Profile</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="font-semibold text-slate-600">Full Name</span>
+              <input id="profName" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-slate-600">Email</span>
+              <input id="profEmail" type="email" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-slate-600">Phone</span>
+              <input id="profPhone" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-slate-600">Location</span>
+              <input id="profLocation" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+            </label>
+            <label class="space-y-1 sm:col-span-2">
+              <span class="font-semibold text-slate-600">LinkedIn / Portfolio URL</span>
+              <input id="profLinkedin" type="url" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+            </label>
+          </div>
+          <button id="saveProfileBtn" type="button" class="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold shadow-sm transition">Save Master Profile</button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#0A0A0A]">Rovelia Backend API Connection</h2>
+              <span id="profileBackendPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Offline</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="apiBaseUrlInput" type="text" placeholder="http://localhost:8000" class="flex-1 px-3 py-2 rounded-xl border border-[#E2E8F0] font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+              <button id="testBackendBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-semibold transition">Test &amp; Connect</button>
+            </div>
+            <p class="text-[11px] text-slate-500">Connects to <code class="bg-slate-100 px-1 rounded">GET /health</code>, <code class="bg-slate-100 px-1 rounded">GET /jobs?limit=200</code>, <code class="bg-slate-100 px-1 rounded">POST /ingest</code>, and <code class="bg-slate-100 px-1 rounded">PATCH /jobs/{id}/status</code>.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-bold text-[#0A0A0A]">Resume Versions</h2>
+            <div id="resumeVersionsList" class="space-y-2 max-h-44 overflow-y-auto"></div>
+            <div class="flex gap-2">
+              <input id="newResumeNameInput" type="text" placeholder="e.g., Solutions_Eng_v2.txt" class="flex-1 px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+              <button id="addResumeVersionBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold transition">Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-[#0A0A0A]">Cover Letter Template</h2>
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-slate-500">Variables:</span>
+            <button type="button" data-insert-var="{company}" class="px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] font-mono font-semibold hover:bg-blue-100">{company}</button>
+            <button type="button" data-insert-var="{role}" class="px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] font-mono font-semibold hover:bg-blue-100">{role}</button>
+            <button type="button" data-insert-var="{name}" class="px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] font-mono font-semibold hover:bg-blue-100">{name}</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <textarea id="templateTextarea" rows="6" class="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"></textarea>
+          <div id="templatePreview" class="rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] p-4 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed"></div>
+        </div>
+        <button id="saveTemplateBtn" type="button" class="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold shadow-sm transition">Save Template</button>
+      </div>
+    </section>
+
+    <!-- ==================== 8. ANALYTICS & INSIGHTS TAB ==================== -->
+    <section id="tab-analytics" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-[#0A0A0A]">Pipeline Stage Breakdown</h2>
+          <div id="analyticsBars" class="space-y-3"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-[#0A0A0A]">Daily Goal Target</h2>
+          <p class="text-xs text-slate-500">Set your daily application goal to track momentum.</p>
+          <div class="flex items-center gap-3">
+            <button id="goalMinusBtn" type="button" class="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] hover:bg-slate-200/70 font-bold text-lg">-</button>
+            <input id="dailyGoalInput" type="number" min="1" max="100" class="w-20 text-center px-3 py-2 rounded-xl border border-[#E2E8F0] font-bold text-base focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30" />
+            <button id="goalPlusBtn" type="button" class="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] hover:bg-slate-200/70 font-bold text-lg">+</button>
+          </div>
+          <p class="text-xs text-slate-600">Applied today: <span id="analyticsAppliedToday" class="font-bold text-[#1D4ED8]">0</span></p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-4">
+        <h2 class="text-sm font-bold text-[#0A0A0A]">Weekly Application Activity</h2>
+        <div id="weeklyChart" class="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-4 px-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-[#E2E8F0] py-4 text-center text-xs text-slate-500 no-print">
+    <span class="font-extrabold"><span class="text-[#1204A8]">Rov</span><span class="text-black">elia</span></span> — Making Job Hunting Easy...
+  </footer>
+
+  <!-- ==================== ADD CUSTOM JOB MODAL ==================== -->
+  <div id="addJobModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#0A0A0A]">Add Custom Job</h3>
+        <button id="closeAddJobModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="addJobForm" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1"><span class="font-semibold text-slate-600">Role Title *</span><input id="cjRole" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm" /></label>
+          <label class="space-y-1"><span class="font-semibold text-slate-600">Company *</span><input id="cjCompany" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm" /></label>
+          <label class="space-y-1"><span class="font-semibold text-slate-600">Location</span><input id="cjLocation" type="text" placeholder="Bengaluru / Remote" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm" /></label>
+          <label class="space-y-1"><span class="font-semibold text-slate-600">Work Mode</span>
+            <select id="cjMode" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm bg-white"><option>Remote</option><option>Hybrid</option><option>Onsite</option></select>
+          </label>
+          <label class="space-y-1"><span class="font-semibold text-slate-600">Salary</span><input id="cjSalary" type="text" placeholder="₹18L - ₹26L" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm" /></label>
+          <label class="space-y-1"><span class="font-semibold text-slate-600">Listing URL</span><input id="cjUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm" /></label>
+        </div>
+        <label class="block space-y-1"><span class="font-semibold text-slate-600">Job Description</span><textarea id="cjDesc" rows="4" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"></textarea></label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelAddJobBtn" type="button" class="px-4 py-2 rounded-xl border border-[#E2E8F0] font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white font-semibold">Save Job</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 4. BATCH APPLY REVIEW MODAL ==================== -->
+  <div id="batchModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-[#0A0A0A]">Batch Apply Review</h3>
+          <p class="text-xs text-slate-500">Review tailored cover letters and live ATS fit before submitting.</p>
+        </div>
+        <button id="closeBatchModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="batchJobTabs" class="px-5 py-2.5 bg-[#F5F7FA] border-b border-[#E2E8F0] flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-[#F5F7FA] border border-[#E2E8F0] rounded-xl p-3 items-center">
+          <div><span class="text-slate-500 font-semibold">Applicant:</span> <span id="batchProfSummary" class="font-semibold text-[#0A0A0A]"></span></div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 font-semibold shrink-0">Resume:</span>
+            <select id="batchResumeSelect" class="flex-1 px-2 py-1 rounded-lg border border-[#E2E8F0] bg-white text-xs"></select>
+          </div>
+          <div class="flex items-center sm:justify-end gap-2">
+            <span id="batchAtsBadge" class="px-2 py-1 rounded-lg border text-[11px] font-bold">0% ATS</span>
+            <button id="batchJumpOptimizeBtn" type="button" class="text-[#1D4ED8] hover:underline font-semibold">Optimize</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="batchCoverTextarea" class="text-xs font-bold text-slate-700">Tailored Cover Letter</label>
+            <button id="copyTailoredBtn" type="button" class="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Copy Tailored Message</button>
+          </div>
+          <textarea id="batchCoverTextarea" rows="8" class="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"></textarea>
+        </div>
+        <div id="batchProgressWrap" class="hidden space-y-1.5">
+          <div class="flex justify-between text-xs font-semibold text-[#1204A8]">
+            <span id="batchProgressText">Submitting applications...</span>
+            <span id="batchProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-blue-100 rounded-full overflow-hidden">
+            <div id="batchProgressBar" class="h-full bg-[#1D4ED8] rounded-full transition-all duration-200" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-[#E2E8F0] bg-[#F5F7FA] flex justify-end gap-2">
+        <button id="cancelBatchBtn" type="button" class="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirmBatchApplyBtn" type="button" class="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-bold shadow-sm transition">Confirm &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TRACKER EDIT MODAL ==================== -->
+  <div id="editJobModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="editModalTitle" class="text-base font-bold text-[#0A0A0A]">Edit Application</h3>
+          <p id="editModalSubtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeEditModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <label class="block space-y-1"><span class="font-semibold text-slate-600">Status</span><select id="editJobStatus" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm bg-white"></select></label>
+        <label class="block space-y-1"><span class="font-semibold text-slate-600">Notes</span><textarea id="editJobNotes" rows="3" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"></textarea></label>
+        <label class="block space-y-1"><span class="font-semibold text-slate-600">Cover Letter</span><textarea id="editJobCover" rows="5" class="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"></textarea></label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelEditModal" type="button" class="px-4 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="saveEditModalBtn" type="button" class="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-xs font-semibold">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'rovelia_workspace_v2';
+      var DEFAULT_API_BASE = 'http://localhost:8000';
+      var SOURCES = ['All', 'greenhouse', 'lever', 'linkedin', 'indeed', 'google', 'custom'];
+      var STATUSES = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
+      var SKILL_DICT = [
+        'aws', 'python', 'kubernetes', 'linux', 'docker', 'grpc', 'sql', 'rest', 'apis',
+        'networking', 'tcp/ip', 'dns', 'http', 'tls', 'ssl', 'datadog', 'grafana', 'splunk',
+        'terraform', 'ci/cd', 'git', 'bash', 'jira', 'zendesk', 'salesforce', 'sla',
+        'incident', 'cloud', 'saas', 'webhooks', 'json', 'security', 'iam', 'sso', 'saml',
+        'oauth', 'troubleshooting', 'logs', 'monitoring', 'automation', 'customer'
+      ];
+      var ACTION_VERBS = [
+        'resolved', 'built', 'automated', 'reduced', 'improved', 'diagnosed',
+        'led', 'partnered', 'designed', 'deployed', 'optimized', 'managed',
+        'configured', 'analyzed', 'implemented', 'streamlined'
+      ];
+
+      var SAMPLE_RESUME = [
+        'Gaurav Kumar — Senior Solutions & Support Engineer',
+        'Bengaluru, India | gaurav@example.com | +91 98765 43210 | linkedin.com/in/gaurav-kumar',
+        '',
+        'SUMMARY',
+        'Customer-focused engineer with 4+ years of experience troubleshooting AWS cloud infrastructure, REST APIs, Linux, Python automation, and enterprise networking while exceeding SLA targets.',
+        '',
+        'SKILLS',
+        'AWS, Python, Linux, Kubernetes, SQL, REST APIs, JSON, Webhooks, TCP/IP, DNS, HTTP, TLS, Troubleshooting, Logs, Datadog, Jira, Zendesk, Git, Bash, SaaS, SLA, Incident Response',
+        '',
+        'EXPERIENCE',
+        'Senior Technical Support Engineer — CloudScale (2023 - Present)',
+        '- Resolved 95% of escalated P1/P2 enterprise incidents within SLA using logs, Datadog, and API debugging.',
+        '- Built Python automation scripts to parse diagnostics and reduced triage time by 35%.',
+        '- Partnered with Engineering in Jira to reproduce bugs and validate production patches.',
+        '',
+        'Technical Support Specialist — NetServe (2021 - 2023)',
+        '- Diagnosed DNS, SSL/TLS, and TCP/IP connectivity issues for global SaaS customers.',
+        '- Implemented SQL queries to analyze ticket trends and streamlined Zendesk workflows.'
+      ].join('\n');
+
+      var SAMPLE_JOBS = [
+        {
+          id: 'rv_stripe',
+          source: 'greenhouse',
+          title: 'Senior Solutions Engineer',
+          company: 'Stripe',
+          mono: 'S',
+          monoBg: '#1204A8',
+          location: 'Bengaluru / Remote',
+          mode: 'Hybrid',
+          salary: '$120k–$150k',
+          datePosted: '2026-12-21',
+          url: 'https://stripe.com/jobs',
+          description: 'Help enterprise developers integrate Stripe REST APIs, webhooks, and SDKs using Python, SQL, AWS, Linux, Kubernetes, and Docker. Debug HTTP, JSON, TLS, and gRPC payloads while maintaining strong SLA communication.',
+          status: '',
+          notes: '',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_amazon',
+          source: 'linkedin',
+          title: 'Cloud Support Architect',
+          company: 'Amazon',
+          mono: 'A',
+          monoBg: '#0A0A0A',
+          location: 'Bengaluru',
+          mode: 'Hybrid',
+          salary: '$120k–$150k',
+          datePosted: '2026-12-20',
+          url: 'https://www.amazon.jobs/',
+          description: 'Troubleshoot AWS cloud infrastructure, IAM, Kubernetes, Docker, Linux, Terraform, and networking issues. Automate customer diagnostics with Python and Bash and manage P1 incident SLAs.',
+          status: 'Saved',
+          notes: 'High priority role',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_cloudflare',
+          source: 'lever',
+          title: 'Technical Support Engineer',
+          company: 'Cloudflare',
+          mono: 'C',
+          monoBg: '#EA580C',
+          location: 'Remote',
+          mode: 'Remote',
+          salary: '$110k–$140k',
+          datePosted: '2026-12-19',
+          url: 'https://www.cloudflare.com/careers/',
+          description: 'Partner with global customers on DNS, SSL/TLS, networking, security, and SaaS architecture. Debug TCP/IP traffic, logs, HTTP errors, and SSO/SAML/OAuth integrations.',
+          status: 'Applied',
+          notes: 'Tailored resume ready',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_palantir',
+          source: 'greenhouse',
+          title: 'Solutions Engineer',
+          company: 'Palantir',
+          mono: 'P',
+          monoBg: '#0F172A',
+          location: 'Remote / Hybrid',
+          mode: 'Hybrid',
+          salary: '$130k–$165k',
+          datePosted: '2026-12-18',
+          url: 'https://www.palantir.com/careers/',
+          description: 'Work directly with enterprise customer teams to deploy data platforms on AWS, Kubernetes, Docker, Python, and SQL. Lead technical monitoring, security reviews, and incident resolution.',
+          status: 'Interview',
+          notes: 'Next: Hiring manager screen tomorrow',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_gitlab',
+          source: 'google',
+          title: 'Customer Reliability Engineer',
+          company: 'GitLab',
+          mono: 'G',
+          monoBg: '#DC2626',
+          location: 'Remote',
+          mode: 'Remote',
+          salary: '$115k–$145k',
+          datePosted: '2026-12-17',
+          url: 'https://about.gitlab.com/jobs/',
+          description: 'Diagnose complex Git, CI/CD, Docker, Kubernetes, Terraform, and Linux production outages. Collaborate with engineering in Jira and automate customer troubleshooting.',
+          status: '',
+          notes: '',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_datadog',
+          source: 'indeed',
+          title: 'Senior Support Engineer',
+          company: 'Datadog',
+          mono: 'D',
+          monoBg: '#7C3AED',
+          location: 'Remote',
+          mode: 'Remote',
+          salary: '$125k–$155k',
+          datePosted: '2026-12-16',
+          url: 'https://careers.datadoghq.com/',
+          description: 'Support enterprise monitoring, Datadog agents, Grafana, Splunk, Docker, Kubernetes, and Linux. Investigate logs, REST APIs, CI/CD pipelines, and cloud integrations.',
+          status: '',
+          notes: '',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_razorpay',
+          source: 'linkedin',
+          title: 'Technical Account Manager',
+          company: 'Razorpay',
+          mono: 'R',
+          monoBg: '#1D4ED8',
+          location: 'Bengaluru',
+          mode: 'Onsite',
+          salary: '₹20L–₹30L',
+          datePosted: '2026-12-15',
+          url: 'https://razorpay.com/jobs/',
+          description: 'Guide enterprise SaaS merchants through REST APIs, webhooks, JSON payloads, SQL analytics, security compliance, and SLA escalations alongside Zendesk and Salesforce.',
+          status: '',
+          notes: '',
+          coverLetter: ''
+        },
+        {
+          id: 'rv_atlassian',
+          source: 'lever',
+          title: 'Enterprise Support Engineer',
+          company: 'Atlassian',
+          mono: 'A',
+          monoBg: '#2563EB',
+          location: 'Bengaluru / Remote',
+          mode: 'Hybrid',
+          salary: '₹22L–₹32L',
+          datePosted: '2026-12-14',
+          url: 'https://www.atlassian.com/company/careers',
+          description: 'Resolve complex Jira, cloud, SaaS, SSO, SAML, OAuth, Linux, and SQL issues for enterprise teams. Analyze logs and automate ticket diagnostics with Python.',
+          status: '',
+          notes: '',
+          coverLetter: ''
+        }
+      ];
+
+      var state = defaultState();
+      var activeTab = 'discover';
+      var sourceFilter = 'All';
+      var selectedIds = { rv_stripe: true, rv_amazon: true };
+      var focusedJobId = 'rv_stripe';
+      var backendConnected = false;
+      var isSyncing = false;
+      var trackerMode = 'kanban';
+      var sortKey = 'datePosted';
+      var sortAsc = false;
+      var batchJobIds = [];
+      var activeBatchIdx = 0;
+      var batchDrafts = {};
+      var editingJobId = null;
+      var draggedJobId = null;
+
+      function defaultState() {
+        return {
+          apiBaseUrl: DEFAULT_API_BASE,
+          dailyGoal: 5,
+          appliedToday: 4,
+          weeklyActivity: [
+            { day: 'Mon', count: 2 },
+            { day: 'Tue', count: 4 },
+            { day: 'Wed', count: 3 },
+            { day: 'Thu', count: 5 },
+            { day: 'Fri', count: 3 },
+            { day: 'Sat', count: 2 },
+            { day: 'Sun', count: 4 }
+          ],
+          profile: {
+            name: 'Gaurav Kumar',
+            email: 'gaurav@example.com',
+            phone: '+91 98765 43210',
+            location: 'Bengaluru, India',
+            linkedin: 'https://linkedin.com/in/gaurav-kumar',
+            resumes: [
+              { name: 'Master_Solutions_Resume.txt', content: SAMPLE_RESUME },
+              { name: 'Cloud_Support_Resume.txt', content: SAMPLE_RESUME }
+            ],
+            template: 'Hi {company} Hiring Team,\n\nI am excited to apply for the {role} role. With hands-on experience in AWS, Linux, Python, REST APIs, and SLA-driven enterprise support, I am confident I can contribute quickly to {company}.\n\nBest regards,\n{name}'
+          },
+          resumeText: SAMPLE_RESUME,
+          originalResumeText: SAMPLE_RESUME,
+          jobs: SAMPLE_JOBS.map(function (j) { return Object.assign({}, j); })
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          var parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.jobs) || !parsed.profile) return defaultState();
+          if (!parsed.apiBaseUrl) parsed.apiBaseUrl = DEFAULT_API_BASE;
+          if (!Array.isArray(parsed.profile.resumes) || parsed.profile.resumes.length === 0) {
+            parsed.profile.resumes = [{ name: 'Master_Solutions_Resume.txt', content: SAMPLE_RESUME }];
+          }
+          if (typeof parsed.resumeText !== 'string') parsed.resumeText = SAMPLE_RESUME;
+          if (typeof parsed.originalResumeText !== 'string') parsed.originalResumeText = parsed.resumeText;
+          return parsed;
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+      }
+
+      function byId(id) { return document.getElementById(id); }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function getApiBase() { return String(state.apiBaseUrl || DEFAULT_API_BASE).replace(/\/+$/, ''); }
+
+      function showToast(msg, type) {
+        var box = byId('toastContainer');
+        if (!box) return;
+        var el = document.createElement('div');
+        el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold transition-opacity duration-300 ' +
+          (type === 'error' ? 'bg-[#E11D48] text-white border-rose-700' : 'bg-[#0A0A0A] text-white border-slate-800');
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+        }, 2800);
+      }
+
+      // ---- 4-Part Weighted ATS Engine ----
+      function extractKeywords(text) {
+        var lower = String(text || '').toLowerCase();
+        return SKILL_DICT.filter(function (kw) { return lower.indexOf(kw) !== -1; });
+      }
+
+      function computeAts(resume, jd, title) {
+        var lowerRes = String(resume || '').toLowerCase();
+        var targets = extractKeywords(jd);
+        var matched = [];
+        var missing = [];
+        targets.forEach(function (kw) {
+          if (lowerRes.indexOf(kw) !== -1) matched.push(kw);
+          else missing.push(kw);
+        });
+        var kwScore = targets.length ? Math.round((matched.length / targets.length) * 100) : 80;
+
+        var titleWords = String(title || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2; });
+        var titleHits = titleWords.filter(function (w) { return lowerRes.indexOf(w) !== -1; }).length;
+        var titleScore = titleWords.length ? Math.min(100, Math.round((titleHits / titleWords.length) * 100)) : 75;
+
+        var verbHits = ACTION_VERBS.filter(function (v) { return lowerRes.indexOf(v) !== -1; }).length;
+        var hasMetrics = /\d+%|\$\d+|₹\d+|\b\d+\s*(incidents|tickets|users|customers|hours)\b/i.test(resume);
+        var impactScore = Math.min(100, verbHits * 13 + (hasMetrics ? 30 : 0));
+
+        var fmt = 0;
+        if (/summary|objective/i.test(resume)) fmt++;
+        if (/skills/i.test(resume)) fmt++;
+        if (/experience/i.test(resume)) fmt++;
+        if (/@/.test(resume)) fmt++;
+        if (/^- |• /m.test(resume)) fmt++;
+        var formatScore = Math.round((fmt / 5) * 100);
+
+        var score = Math.round(kwScore * 0.45 + titleScore * 0.20 + impactScore * 0.20 + formatScore * 0.15);
+        return { score: score, kwScore: kwScore, titleScore: titleScore, impactScore: impactScore, formatScore: formatScore, matched: matched, missing: missing };
+      }
+
+      // ---- Backend Integration ----
+      function mapBackendStatus(s) {
+        var l = String(s || '').toLowerCase();
+        if (!l || l === 'new') return '';
+        if (l === 'saved') return 'Saved';
+        if (l === 'applied') return 'Applied';
+        if (l === 'interview' || l === 'interviewing') return 'Interview';
+        if (l === 'offer') return 'Offer';
+        if (l === 'rejected') return 'Rejected';
+        return s;
+      }
+
+      function mapBackendJob(row) {
+        var comp = row.company || 'Unknown';
+        var loc = row.location || 'Remote';
+        var mode = /remote/i.test(loc) ? 'Remote' : (/hybrid/i.test(loc) ? 'Hybrid' : 'Onsite');
+        var palette = ['#1204A8', '#1D4ED8', '#059669', '#0F172A', '#EA580C', '#7C3AED'];
+        return {
+          id: String(row.id),
+          isBackend: true,
+          source: String(row.source || 'indeed').toLowerCase(),
+          title: row.title || 'Untitled Role',
+          company: comp,
+          mono: comp.charAt(0).toUpperCase(),
+          monoBg: palette[comp.length % palette.length],
+          location: loc,
+          mode: mode,
+          salary: 'See listing',
+          datePosted: row.date_posted || (row.created_at ? String(row.created_at).slice(0, 10) : ''),
+          url: row.url || '',
+          description: row.description || '',
+          status: mapBackendStatus(row.status),
+          notes: '',
+          coverLetter: ''
+        };
+      }
+
+      function setBackendBadge(connected, count) {
+        backendConnected = connected;
+        var badge = byId('backendStatusBadge');
+        var dot = byId('backendStatusDot');
+        var text = byId('backendStatusText');
+        var pill = byId('profileBackendPill');
+        if (connected) {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-200 bg-[#ECFDF5] text-[#059669] text-[11px] font-semibold transition whitespace-nowrap';
+          dot.className = 'w-2 h-2 rounded-full bg-[#059669]';
+          text.textContent = 'Backend: Connected (' + count + ')';
+          if (pill) {
+            pill.textContent = 'Connected';
+            pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFDF5] text-[#059669] border border-emerald-200';
+          }
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-semibold transition whitespace-nowrap';
+          dot.className = 'w-2 h-2 rounded-full bg-[#D97706]';
+          text.textContent = 'Offline — Sample Mode';
+          if (pill) {
+            pill.textContent = 'Offline';
+            pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+          }
+        }
+      }
+
+      function fetchBackendJobs(silent) {
+        var base = getApiBase();
+        fetch(base + '/health')
+          .then(function (r) { if (!r.ok) throw new Error(); return fetch(base + '/jobs?limit=200'); })
+          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+          .then(function (data) {
+            var rows = Array.isArray(data.jobs) ? data.jobs : [];
+            if (rows.length > 0) {
+              var custom = state.jobs.filter(function (j) { return j.source === 'custom'; });
+              var localMap = {};
+              state.jobs.forEach(function (j) { localMap[j.id] = j; });
+              var mapped = rows.map(function (row) {
+                var m = mapBackendJob(row);
+                var ex = localMap[m.id];
+                if (ex) {
+                  m.notes = ex.notes || '';
+                  m.coverLetter = ex.coverLetter || '';
+                  if (!m.status && ex.status) m.status = ex.status;
+                }
+                return m;
+              });
+              state.jobs = custom.concat(mapped);
+              if (!state.jobs.some(function (j) { return j.id === focusedJobId; })) {
+                focusedJobId = state.jobs[0].id;
+              }
+              saveState();
+            }
+            setBackendBadge(true, rows.length);
+            renderAll();
+            if (!silent) showToast('Connected! Loaded ' + rows.length + ' live jobs.');
+          })
+          .catch(function () {
+            setBackendBadge(false, 0);
+            if (!silent) showToast('Backend offline at ' + base + ' — using Sample Mode.', 'error');
+          });
+      }
+
+      function triggerIngest() {
+        if (isSyncing) return;
+        isSyncing = true;
+        byId('syncBtnIcon').classList.add('animate-spin-fast');
+        byId('syncBtnLabel').textContent = 'Syncing...';
+        fetch(getApiBase() + '/ingest', { method: 'POST' })
+          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+          .then(function (sum) {
+            showToast('Synced: ' + (sum.fetched || 0) + ' fetched, ' + (sum.inserted || 0) + ' new');
+            fetchBackendJobs(true);
+          })
+          .catch(function () {
+            showToast('Sync failed — start FastAPI on ' + getApiBase(), 'error');
+            setBackendBadge(false, 0);
+          })
+          .finally(function () {
+            isSyncing = false;
+            byId('syncBtnIcon').classList.remove('animate-spin-fast');
+            byId('syncBtnLabel').textContent = 'Sync Live Jobs';
+          });
+      }
+
+      function syncStatusPatch(job, status) {
+        if (!backendConnected || !job || !job.isBackend) return;
+        fetch(getApiBase() + '/jobs/' + encodeURIComponent(job.id) + '/status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: status || 'new' })
+        }).catch(function () {});
+      }
+
+      // ---- Navigation ----
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.classList.toggle('hidden', p.id !== 'tab-' + tab);
+        });
+        document.querySelectorAll('.nav-tab').forEach(function (btn) {
+          var active = btn.getAttribute('data-tab') === tab;
+          btn.className = 'nav-tab inline-flex items-center gap-1.5 px-3 py-3 text-xs sm:text-[13px] font-semibold border-b-2 whitespace-nowrap transition ' +
+            (active ? 'border-[#1D4ED8] text-[#1204A8]' : 'border-transparent text-slate-600 hover:text-[#0A0A0A]');
+        });
+        renderAll();
+      }
+
+      // ---- Rendering Helpers ----
+      function sourceBadge(src) {
+        var s = String(src || 'custom').toLowerCase();
+        var cls = {
+          greenhouse: 'bg-[#ECFDF5] text-[#059669] border-emerald-200',
+          lever: 'bg-sky-50 text-sky-700 border-sky-200',
+          linkedin: 'bg-[#EFF6FF] text-[#1D4ED8] border-blue-200',
+          indeed: 'bg-indigo-50 text-[#1204A8] border-indigo-200',
+          google: 'bg-violet-50 text-violet-700 border-violet-200',
+          custom: 'bg-slate-100 text-slate-700 border-slate-200'
+        }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+        return '<span class="px-2 py-0.5 rounded-md border text-[10px] font-bold capitalize ' + cls + '">' + esc(s) + '</span>';
+      }
+
+      function statusPill(st) {
+        if (!st) return '';
+        var cls = {
+          Saved: 'bg-amber-50 text-amber-800 border-amber-200',
+          Applied: 'bg-[#EFF6FF] text-[#1D4ED8] border-blue-200',
+          Interview: 'bg-[#ECFDF5] text-[#059669] border-emerald-200',
+          Offer: 'bg-emerald-600 text-white border-emerald-600',
+          Rejected: 'bg-rose-50 text-[#E11D48] border-rose-200'
+        }[st] || 'bg-slate-100 text-slate-700 border-slate-200';
+        return '<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ' + cls + '">' + esc(st) + '</span>';
+      }
+
+      function getFilteredJobs() {
+        var q = ((byId('discoverSearchInput').value || '') + ' ' + (byId('globalSearchInput').value || '')).trim().toLowerCase();
+        var mode = byId('modeFilter').value;
+        return state.jobs.filter(function (j) {
+          var okSrc = sourceFilter === 'All' || String(j.source || '').toLowerCase() === sourceFilter;
+          var okMode = mode === 'All' || j.mode === mode;
+          var hay = (j.title + ' ' + j.company + ' ' + j.location + ' ' + j.description).toLowerCase();
+          var okQ = !q || q.split(/\s+/).every(function (tok) { return hay.indexOf(tok) !== -1; });
+          return okSrc && okMode && okQ;
+        });
+      }
+
+      function renderKPIs() {
+        var applied = 0, interviews = 0, nextInt = null;
+        state.jobs.forEach(function (j) {
+          if (j.status === 'Applied' || j.status === 'Interview' || j.status === 'Offer') applied++;
+          if (j.status === 'Interview') { interviews++; if (!nextInt) nextInt = j.company; }
+        });
+        var visible = getFilteredJobs();
+        var avgAts = visible.length
+          ? Math.round(visible.reduce(function (sum, j) { return sum + computeAts(state.resumeText, j.description, j.title).score; }, 0) / visible.length)
+          : 0;
+        var goal = Math.max(1, Number(state.dailyGoal) || 5);
+        var today = Number(state.appliedToday) || 0;
+        var gPct = Math.min(100, Math.round((today / goal) * 100));
+
+        byId('kpiApplied').textContent = String(applied);
+        byId('kpiAppliedSub').textContent = '+' + today + ' today';
+        byId('kpiInterviews').textContent = String(interviews);
+        byId('kpiInterviewSub').textContent = nextInt ? ('Next: ' + nextInt) : 'None scheduled';
+        byId('kpiAvgAts').textContent = avgAts + '%';
+        byId('kpiGoalText').innerHTML = today + '/' + goal + ' <span class="text-xs font-semibold text-slate-500">Applied</span>';
+        byId('kpiGoalPct').textContent = gPct + '%';
+        byId('kpiGoalRing').style.strokeDashoffset = String(119.38 - (119.38 * gPct) / 100);
+      }
+
+      function renderSourceChips() {
+        byId('sourceChipsBar').innerHTML = SOURCES.map(function (s) {
+          var active = sourceFilter === s;
+          var label = s === 'All' ? 'All Sources' : s.charAt(0).toUpperCase() + s.slice(1);
+          return '<button type="button" data-source-chip="' + esc(s) + '" class="px-3 py-1 rounded-full border text-xs font-semibold whitespace-nowrap transition ' +
+            (active ? 'bg-[#1204A8] text-white border-[#1204A8]' : 'bg-white text-slate-600 border-[#E2E8F0] hover:border-[#1D4ED8] hover:text-[#1D4ED8]') + '">' + esc(label) + '</button>';
+        }).join('');
+      }
+
+      function renderSideOptimizer() {
+        var job = state.jobs.find(function (j) { return j.id === focusedJobId; }) || state.jobs[0];
+        if (!job) return;
+        focusedJobId = job.id;
+        byId('sideJobTitle').textContent = job.title;
+        byId('sideJobCompany').textContent = job.company + ' · ' + job.location;
+
+        var res = computeAts(state.resumeText, job.description, job.title);
+        byId('sideAtsPct').textContent = res.score + '%';
+        byId('sideAtsPct').className = 'text-3xl font-extrabold ' + (res.score >= 75 ? 'text-[#059669]' : (res.score >= 50 ? 'text-[#D97706]' : 'text-[#E11D48]'));
+        byId('sideGaugeArc').setAttribute('stroke-dashoffset', String(251.33 - (251.33 * res.score) / 100));
+
+        byId('sideMatchedPills').innerHTML = res.matched.length
+          ? res.matched.slice(0, 8).map(function (k) { return '<span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-emerald-200 text-[11px] font-semibold">' + esc(k) + '</span>'; }).join('')
+          : '<span class="text-[11px] text-slate-400">No matches yet</span>';
+
+        byId('sideMissingPills').innerHTML = res.missing.length
+          ? res.missing.slice(0, 8).map(function (k) { return '<button type="button" data-side-inject="' + esc(k) + '" class="px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-[#E11D48] border border-rose-200 text-[11px] font-semibold transition">+ ' + esc(k) + '</button>'; }).join('')
+          : '<span class="text-[11px] text-[#059669] font-semibold">All key skills matched!</span>';
+
+        var topSkills = res.matched.slice(0, 3).join(', ') || 'cloud APIs';
+        byId('sideBulletPreview').innerHTML = [
+          'Tailored for <b>' + esc(job.company) + '</b> (' + esc(job.title) + ') emphasizing ' + esc(topSkills) + '.',
+          'Resolved 95% of escalated P1/P2 incidents within SLA using structured log analysis.',
+          'Automated diagnostic workflows with Python to cut mean time to resolution by 35%.'
+        ].map(function (b) { return '<li>' + b + '</li>'; }).join('');
+      }
+
+      function renderDiscover() {
+        renderSourceChips();
+        var list = getFilteredJobs();
+        byId('discoverCountLabel').textContent = 'Live Job Listings (' + list.length + ' found)';
+        var selCount = Object.keys(selectedIds).filter(function (id) { return state.jobs.some(function (j) { return j.id === id; }); }).length;
+        byId('selectedCountLabel').textContent = selCount + ' job' + (selCount === 1 ? '' : 's') + ' selected';
+        var batchBtn = byId('openBatchModalBtn');
+        batchBtn.textContent = 'Batch Auto-Apply (' + selCount + ')';
+        batchBtn.disabled = selCount === 0;
+
+        var container = byId('jobsListContainer');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="text-center py-10 text-sm text-slate-500">No jobs match your filters. Try resetting filters or clicking <b>Sync Live Jobs</b>.</div>';
+          renderSideOptimizer();
+          return;
+        }
+
+        container.innerHTML = list.map(function (j) {
+          var checked = !!selectedIds[j.id];
+          var focused = j.id === focusedJobId;
+          var saved = j.status === 'Saved';
+          var m = computeAts(state.resumeText, j.description, j.title);
+          var scoreColor = m.score >= 70 ? 'text-[#059669]' : (m.score >= 45 ? 'text-[#D97706]' : 'text-[#E11D48]');
+
+          return '' +
+            '<article data-focus-job="' + esc(j.id) + '" class="rounded-2xl border ' + (focused ? 'border-[#1D4ED8] bg-[#EFF6FF]/40 ring-2 ring-[#1D4ED8]/15' : 'border-[#E2E8F0] bg-white hover:border-slate-300') + ' p-3.5 transition cursor-pointer">' +
+              '<div class="flex items-start justify-between gap-3">' +
+                '<div class="flex items-start gap-3 min-w-0">' +
+                  '<input type="checkbox" data-select-job="' + esc(j.id) + '" ' + (checked ? 'checked' : '') + ' class="mt-2.5 w-4 h-4 rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer shrink-0" />' +
+                  '<div class="w-10 h-10 rounded-xl text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm" style="background:' + esc(j.monoBg || '#1204A8') + '">' + esc(j.mono || j.company.charAt(0).toUpperCase()) + '</div>' +
+                  '<div class="min-w-0">' +
+                    '<h3 class="text-sm font-bold text-[#0A0A0A] truncate">' + esc(j.title) + '</h3>' +
+                    '<div class="flex flex-wrap items-center gap-1.5 mt-0.5">' +
+                      '<span class="text-xs font-semibold text-slate-600">' + esc(j.company) + '</span>' +
+                      sourceBadge(j.source) +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">' +
+                      '<span>' + esc(j.location) + '</span><span>·</span>' +
+                      '<span class="font-semibold text-slate-700">' + esc(j.salary || 'See listing') + '</span>' +
+                      statusPill(j.status) +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="text-right shrink-0 flex flex-col items-end gap-1.5">' +
+                  '<div>' +
+                    '<p class="text-sm font-extrabold ' + scoreColor + ' leading-tight">' + m.score + '%</p>' +
+                    '<p class="text-[10px] font-medium text-slate-500 leading-tight">ATS Match</p>' +
+                  '</div>' +
+                  '<button type="button" data-bookmark-job="' + esc(j.id) + '" title="' + (saved ? 'Remove bookmark' : 'Save job') + '" class="p-1 rounded-lg border ' + (saved ? 'bg-amber-50 border-amber-200 text-[#D97706]' : 'bg-white border-[#E2E8F0] text-slate-400 hover:text-slate-700') + '">' +
+                    '<svg class="w-3.5 h-3.5" fill="' + (saved ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center justify-end gap-2 mt-3 pt-2.5 border-t border-slate-100">' +
+                '<button type="button" data-optimize-job="' + esc(j.id) + '" class="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">Optimize Resume</button>' +
+                (j.url ? '<a href="' + esc(j.url) + '" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">Open Listing ↗</a>' : '') +
+                '<button type="button" data-quick-apply="' + esc(j.id) + '" class="px-3 py-1 rounded-lg bg-[#1D4ED8] hover:bg-[#1204A8] text-white text-[11px] font-semibold transition">Quick Apply</button>' +
+              '</div>' +
+            '</article>';
+        }).join('');
+
+        renderSideOptimizer();
+      }
+
+      function renderOptimizer() {
+        var sel = byId('optJobSelect');
+        var prev = sel.value || focusedJobId;
+        sel.innerHTML = state.jobs.map(function (j) {
+          return '<option value="' + esc(j.id) + '">' + esc(j.title + ' — ' + j.company) + '</option>';
+        }).join('');
+        if (prev && state.jobs.some(function (j) { return j.id === prev; })) sel.value = prev;
+
+        var job = state.jobs.find(function (j) { return j.id === sel.value; });
+        if (job && !byId('optJdTextarea').dataset.custom) {
+          byId('optJdTextarea').value = job.description || '';
+        }
+        byId('optResumeSelect').innerHTML = state.profile.resumes.map(function (r, idx) {
+          return '<option value="' + idx + '">' + esc(r.name) + '</option>';
+        }).join('');
+        if (!byId('optResumeTextarea').value) byId('optResumeTextarea').value = state.resumeText || '';
+        byId('optOriginalTextarea').value = state.originalResumeText || '';
+        byId('optOptimizedMirror').value = byId('optResumeTextarea').value;
+        updateFullAtsUI();
+      }
+
+      function updateFullAtsUI() {
+        var resText = byId('optResumeTextarea').value || '';
+        var jdText = byId('optJdTextarea').value || '';
+        var job = state.jobs.find(function (j) { return j.id === byId('optJobSelect').value; });
+        state.resumeText = resText;
+        var m = computeAts(resText, jdText, job ? job.title : '');
+
+        byId('atsScoreValue').textContent = m.score + '%';
+        byId('atsScoreLabel').textContent = m.score >= 75 ? 'Strong Match' : (m.score >= 50 ? 'Good Match' : 'Needs Work');
+        var ring = byId('atsGaugeRing');
+        ring.style.strokeDashoffset = String(314.16 - (314.16 * m.score) / 100);
+        ring.setAttribute('stroke', m.score >= 75 ? '#059669' : (m.score >= 50 ? '#D97706' : '#E11D48'));
+
+        byId('bdKeywordVal').textContent = m.kwScore + '%'; byId('bdKeywordBar').style.width = m.kwScore + '%';
+        byId('bdTitleVal').textContent = m.titleScore + '%'; byId('bdTitleBar').style.width = m.titleScore + '%';
+        byId('bdImpactVal').textContent = m.impactScore + '%'; byId('bdImpactBar').style.width = m.impactScore + '%';
+        byId('bdFormatVal').textContent = m.formatScore + '%'; byId('bdFormatBar').style.width = m.formatScore + '%';
+
+        byId('matchedCount').textContent = String(m.matched.length);
+        byId('missingCount').textContent = String(m.missing.length);
+        byId('matchedChips').innerHTML = m.matched.length
+          ? m.matched.map(function (k) { return '<span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-emerald-200 text-xs font-semibold">' + esc(k) + '</span>'; }).join('')
+          : '<span class="text-xs text-slate-400">No matches yet.</span>';
+        byId('missingChips').innerHTML = m.missing.length
+          ? m.missing.map(function (k) { return '<button type="button" data-opt-inject="' + esc(k) + '" class="px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-[#E11D48] border border-rose-200 text-xs font-semibold transition">+ ' + esc(k) + '</button>'; }).join('')
+          : '<span class="text-xs text-[#059669] font-semibold">All keywords matched!</span>';
+      }
+
+      function renderTracker() {
+        var tracked = state.jobs.filter(function (j) { return !!j.status; });
+        byId('kanbanBoard').innerHTML = STATUSES.map(function (st) {
+          var cols = tracked.filter(function (j) { return j.status === st; });
+          var cards = cols.length ? cols.map(function (j) {
+            var opts = STATUSES.map(function (o) { return '<option value="' + esc(o) + '" ' + (o === j.status ? 'selected' : '') + '>' + esc(o) + '</option>'; }).join('');
+            return '<div draggable="true" data-drag-job="' + esc(j.id) + '" class="bg-white rounded-xl border border-[#E2E8F0] p-3 shadow-sm space-y-2 cursor-grab active:cursor-grabbing">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0"><p class="text-xs font-bold text-[#0A0A0A] truncate">' + esc(j.title) + '</p><p class="text-[11px] text-slate-500 truncate">' + esc(j.company) + '</p></div>' +
+                '<button type="button" data-edit-job="' + esc(j.id) + '" class="text-[11px] font-semibold text-[#1D4ED8] hover:underline shrink-0">Edit</button>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2">' + sourceBadge(j.source) +
+                '<select data-status-job="' + esc(j.id) + '" class="px-1.5 py-1 rounded-lg border border-[#E2E8F0] bg-[#F5F7FA] text-[11px] font-semibold">' + opts + '</select>' +
+              '</div>' +
+            '</div>';
+          }).join('') : '<p class="text-xs text-slate-400 text-center py-6">Drop here</p>';
+          return '<div data-drop-status="' + esc(st) + '" class="bg-slate-100/80 rounded-2xl border-2 border-dashed border-[#E2E8F0] p-3 space-y-2.5 transition">' +
+            '<div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">' + esc(st) + '</h3>' +
+            '<span class="px-2 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[11px] font-bold text-slate-600">' + cols.length + '</span></div>' +
+            '<div class="space-y-2">' + cards + '</div></div>';
+        }).join('');
+
+        var sorted = tracked.slice().sort(function (a, b) {
+          var va = String(a[sortKey] || '').toLowerCase();
+          var vb = String(b[sortKey] || '').toLowerCase();
+          return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+        byId('trackerTableBody').innerHTML = sorted.length ? sorted.map(function (j) {
+          var opts = STATUSES.map(function (o) { return '<option value="' + esc(o) + '" ' + (o === j.status ? 'selected' : '') + '>' + esc(o) + '</option>'; }).join('');
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="px-4 py-3 font-semibold text-[#0A0A0A]">' + esc(j.title) + '</td>' +
+            '<td class="px-4 py-3 text-slate-700">' + esc(j.company) + '</td>' +
+            '<td class="px-4 py-3">' + sourceBadge(j.source) + '</td>' +
+            '<td class="px-4 py-3 text-xs text-slate-600">' + esc(j.location) + '</td>' +
+            '<td class="px-4 py-3"><select data-status-job="' + esc(j.id) + '" class="px-2 py-1 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold">' + opts + '</select></td>' +
+            '<td class="px-4 py-3 text-xs text-slate-500">' + esc(j.datePosted || '—') + '</td>' +
+            '<td class="px-4 py-3 text-right"><button type="button" data-edit-job="' + esc(j.id) + '" class="text-xs font-semibold text-[#1D4ED8] hover:underline">Edit</button></td>' +
+          '</tr>';
+        }).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">No tracked jobs yet.</td></tr>';
+
+        byId('kanbanBoard').classList.toggle('hidden', trackerMode !== 'kanban');
+        byId('trackerTableWrap').classList.toggle('hidden', trackerMode !== 'table');
+      }
+
+      function renderProfile() {
+        var p = state.profile;
+        byId('profName').value = p.name || '';
+        byId('profEmail').value = p.email || '';
+        byId('profPhone').value = p.phone || '';
+        byId('profLocation').value = p.location || '';
+        byId('profLinkedin').value = p.linkedin || '';
+        byId('apiBaseUrlInput').value = getApiBase();
+        byId('templateTextarea').value = p.template || '';
+        updateTemplatePreview();
+        byId('resumeVersionsList').innerHTML = p.resumes.map(function (r, idx) {
+          return '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] text-xs">' +
+            '<span class="font-semibold text-slate-800 truncate">' + esc(r.name) + '</span>' +
+            '<div class="flex gap-2 shrink-0">' +
+              '<button type="button" data-load-res="' + idx + '" class="text-[#1D4ED8] hover:underline font-semibold">Load</button>' +
+              '<button type="button" data-del-res="' + idx + '" class="text-[#E11D48] hover:underline font-semibold">Remove</button>' +
+            '</div></div>';
+        }).join('');
+        var initials = (p.name || 'GK').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+        byId('headerAvatarBtn').textContent = initials || 'GK';
+      }
+
+      function updateTemplatePreview() {
+        byId('templatePreview').textContent = (byId('templateTextarea').value || '')
+          .replace(/\{company\}/g, 'Stripe')
+          .replace(/\{role\}/g, 'Senior Solutions Engineer')
+          .replace(/\{name\}/g, state.profile.name || 'Candidate');
+      }
+
+      function renderAnalytics() {
+        var total = Math.max(1, state.jobs.filter(function (j) { return !!j.status; }).length);
+        var cols = { Saved: 'bg-[#D97706]', Applied: 'bg-[#1D4ED8]', Interview: 'bg-[#059669]', Offer: 'bg-teal-500', Rejected: 'bg-[#E11D48]' };
+        byId('analyticsBars').innerHTML = STATUSES.map(function (st) {
+          var count = state.jobs.filter(function (j) { return j.status === st; }).length;
+          var pct = Math.round((count / total) * 100);
+          return '<div class="space-y-1"><div class="flex justify-between text-xs font-semibold"><span class="text-slate-700">' + esc(st) + '</span><span class="text-slate-500">' + count + ' (' + pct + '%)</span></div>' +
+            '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full ' + cols[st] + '" style="width:' + pct + '%"></div></div></div>';
+        }).join('');
+        byId('dailyGoalInput').value = String(state.dailyGoal || 5);
+        byId('analyticsAppliedToday').textContent = String(state.appliedToday || 0);
+
+        var maxC = Math.max.apply(null, state.weeklyActivity.map(function (d) { return d.count; }).concat([1]));
+        byId('weeklyChart').innerHTML = state.weeklyActivity.map(function (d) {
+          var h = Math.max(8, Math.round((d.count / maxC) * 100));
+          return '<div class="flex flex-col items-center gap-2 h-full justify-end">' +
+            '<span class="text-[11px] font-bold text-slate-700">' + d.count + '</span>' +
+            '<div class="w-full max-w-[44px] bg-[#1D4ED8] hover:bg-[#1204A8] rounded-t-xl transition-all" style="height:' + h + '%"></div>' +
+            '<span class="text-[11px] font-semibold text-slate-500">' + esc(d.day) + '</span></div>';
+        }).join('');
+      }
+
+      function renderAll() {
+        renderKPIs();
+        if (activeTab === 'discover') renderDiscover();
+        if (activeTab === 'optimizer') renderOptimizer();
+        if (activeTab === 'tracker') renderTracker();
+        if (activeTab === 'profile') renderProfile();
+        if (activeTab === 'analytics') renderAnalytics();
+      }
+
+      // ---- Batch Apply Modal ----
+      function openBatchModal(overrideIds) {
+        batchJobIds = Array.isArray(overrideIds)
+          ? overrideIds
+          : Object.keys(selectedIds).filter(function (id) { return state.jobs.some(function (j) { return j.id === id; }); });
+        if (batchJobIds.length === 0) return;
+        activeBatchIdx = 0;
+        batchDrafts = {};
+        batchJobIds.forEach(function (id) {
+          var job = state.jobs.find(function (j) { return j.id === id; });
+          batchDrafts[id] = (state.profile.template || '')
+            .replace(/\{company\}/g, job.company)
+            .replace(/\{role\}/g, job.title)
+            .replace(/\{name\}/g, state.profile.name || 'Candidate');
+        });
+        byId('batchProfSummary').textContent = state.profile.name + ' (' + state.profile.email + ')';
+        byId('batchResumeSelect').innerHTML = state.profile.resumes.map(function (r, idx) {
+          return '<option value="' + idx + '">' + esc(r.name) + '</option>';
+        }).join('');
+        byId('batchProgressWrap').classList.add('hidden');
+        byId('confirmBatchApplyBtn').disabled = false;
+        renderBatchTabs();
+        byId('batchModal').classList.remove('hidden');
+      }
+
+      function renderBatchTabs() {
+        byId('batchJobTabs').innerHTML = batchJobIds.map(function (id, idx) {
+          var job = state.jobs.find(function (j) { return j.id === id; });
+          var act = idx === activeBatchIdx;
+          return '<button type="button" data-batch-tab="' + idx + '" class="px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition ' +
+            (act ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]' : 'bg-white text-slate-700 border-[#E2E8F0] hover:bg-slate-100') + '">' + esc(job.company) + '</button>';
+        }).join('');
+        var id = batchJobIds[activeBatchIdx];
+        var job = state.jobs.find(function (j) { return j.id === id; });
+        byId('batchCoverTextarea').value = batchDrafts[id] || '';
+        if (job) {
+          var m = computeAts(state.resumeText, job.description, job.title);
+          var badge = byId('batchAtsBadge');
+          badge.textContent = m.score + '% ATS';
+          badge.className = 'px-2 py-1 rounded-lg border text-[11px] font-bold ' +
+            (m.score >= 70 ? 'bg-[#ECFDF5] text-[#059669] border-emerald-200' : (m.score >= 45 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-[#E11D48] border-rose-200'));
+        }
+      }
+
+      function runBatchApply() {
+        byId('batchProgressWrap').classList.remove('hidden');
+        byId('confirmBatchApplyBtn').disabled = true;
+        var i = 0, total = batchJobIds.length;
+        function step() {
+          if (i >= total) {
+            selectedIds = {};
+            saveState();
+            renderAll();
+            setTimeout(function () {
+              byId('batchModal').classList.add('hidden');
+              showToast('Applied to ' + total + ' job' + (total === 1 ? '' : 's') + '!');
+            }, 300);
+            return;
+          }
+          var id = batchJobIds[i];
+          var job = state.jobs.find(function (j) { return j.id === id; });
+          if (job) {
+            var already = (job.status === 'Applied' || job.status === 'Interview' || job.status === 'Offer');
+            job.status = 'Applied';
+            job.coverLetter = batchDrafts[id] || '';
+            job.datePosted = new Date().toISOString().slice(0, 10);
+            if (!already) {
+              state.appliedToday = (Number(state.appliedToday) || 0) + 1;
+              var d = new Date().getDay();
+              var idx = d === 0 ? 6 : d - 1;
+              if (state.weeklyActivity[idx]) state.weeklyActivity[idx].count++;
+            }
+            syncStatusPatch(job, 'Applied');
+          }
+          i++;
+          var pct = Math.round((i / total) * 100);
+          byId('batchProgressBar').style.width = pct + '%';
+          byId('batchProgressPct').textContent = pct + '%';
+          byId('batchProgressText').textContent = 'Submitting ' + i + ' of ' + total + '...';
+          setTimeout(step, 240);
+        }
+        step();
+      }
+
+      // ---- Init & Events ----
+      document.addEventListener('DOMContentLoaded', function () {
+        state = loadState();
+        renderAll();
+
+        // Tab navigation (header & logo)
+        document.querySelectorAll('[data-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+        });
+
+        // Backend controls
+        byId('backendStatusBadge').addEventListener('click', function () { fetchBackendJobs(false); });
+        byId('refreshJobsBtn').addEventListener('click', function () { fetchBackendJobs(false); });
+        byId('syncLiveJobsBtn').addEventListener('click', triggerIngest);
+
+        // Search & filters
+        byId('globalSearchInput').addEventListener('input', renderDiscover);
+        byId('discoverSearchInput').addEventListener('input', renderDiscover);
+        byId('modeFilter').addEventListener('change', renderDiscover);
+        byId('clearFiltersBtn').addEventListener('click', function () {
+          byId('globalSearchInput').value = '';
+          byId('discoverSearchInput').value = '';
+          byId('modeFilter').value = 'All';
+          sourceFilter = 'All';
+          renderDiscover();
+        });
+        byId('sourceChipsBar').addEventListener('click', function (e) {
+          var chip = e.target.closest('[data-source-chip]');
+          if (!chip) return;
+          sourceFilter = chip.getAttribute('data-source-chip');
+          renderDiscover();
+        });
+        byId('selectAllVisible').addEventListener('change', function (e) {
+          getFilteredJobs().forEach(function (j) {
+            if (e.target.checked) selectedIds[j.id] = true;
+            else delete selectedIds[j.id];
+          });
+          renderDiscover();
+        });
+
+        // Discover job card delegation
+        byId('jobsListContainer').addEventListener('change', function (e) {
+          var cb = e.target.closest('[data-select-job]');
+          if (!cb) return;
+          var id = cb.getAttribute('data-select-job');
+          if (cb.checked) selectedIds[id] = true;
+          else delete selectedIds[id];
+          renderDiscover();
+        });
+        byId('jobsListContainer').addEventListener('click', function (e) {
+          if (e.target.closest('[data-select-job]') || e.target.closest('a')) return;
+          var bm = e.target.closest('[data-bookmark-job]');
+          if (bm) {
+            var bj = state.jobs.find(function (j) { return j.id === bm.getAttribute('data-bookmark-job'); });
+            if (bj) {
+              bj.status = bj.status === 'Saved' ? '' : 'Saved';
+              saveState(); syncStatusPatch(bj, bj.status); renderKPIs(); renderDiscover();
+              showToast(bj.status === 'Saved' ? 'Saved ' + bj.company : 'Removed bookmark');
+            }
+            return;
+          }
+          var qa = e.target.closest('[data-quick-apply]');
+          if (qa) { openBatchModal([qa.getAttribute('data-quick-apply')]); return; }
+          var opt = e.target.closest('[data-optimize-job]');
+          if (opt) {
+            focusedJobId = opt.getAttribute('data-optimize-job');
+            delete byId('optJdTextarea').dataset.custom;
+            switchTab('optimizer');
+            return;
+          }
+          var card = e.target.closest('[data-focus-job]');
+          if (card) {
+            focusedJobId = card.getAttribute('data-focus-job');
+            renderDiscover();
+          }
+        });
+
+        // Side panel actions
+        byId('sideMissingPills').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-side-inject]');
+          if (!btn) return;
+          var kw = btn.getAttribute('data-side-inject');
+          state.resumeText = (state.resumeText || '').trim() + '\n- Hands-on experience with ' + kw + ' in production cloud environments.';
+          saveState();
+          renderKPIs();
+          renderDiscover();
+          showToast('Injected "' + kw + '" into resume');
+        });
+        byId('sideOpenFullOptBtn').addEventListener('click', function () {
+          delete byId('optJdTextarea').dataset.custom;
+          switchTab('optimizer');
+        });
+        byId('sidePrintPdfBtn').addEventListener('click', function () { window.print(); });
+        byId('sideApplyBtn').addEventListener('click', function () {
+          if (Object.keys(selectedIds).length > 0) openBatchModal();
+          else if (focusedJobId) openBatchModal([focusedJobId]);
+        });
+        byId('openBatchModalBtn').addEventListener('click', function () { openBatchModal(); });
+        byId('analyzeBatchFitBtn').addEventListener('click', function () {
+          var ids = Object.keys(selectedIds);
+          if (ids.length) focusedJobId = ids[0];
+          renderDiscover();
+          showToast('Updated live ATS Fit panel');
+        });
+
+        // Add Custom Job Modal
+        byId('openAddJobBtn').addEventListener('click', function () { byId('addJobModal').classList.remove('hidden'); });
+        byId('closeAddJobModal').addEventListener('click', function () { byId('addJobModal').classList.add('hidden'); });
+        byId('cancelAddJobBtn').addEventListener('click', function () { byId('addJobModal').classList.add('hidden'); });
+        byId('addJobForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var comp = byId('cjCompany').value.trim();
+          var nj = {
+            id: 'cj_' + Date.now(), isBackend: false, source: 'custom',
+            title: byId('cjRole').value.trim(), company: comp,
+            mono: comp.charAt(0).toUpperCase(), monoBg: '#1204A8',
+            location: byId('cjLocation').value.trim() || 'Remote',
+            mode: byId('cjMode').value, salary: byId('cjSalary').value.trim() || 'See listing',
+            datePosted: new Date().toISOString().slice(0, 10),
+            url: byId('cjUrl').value.trim(), description: byId('cjDesc').value.trim(),
+            status: 'Saved', notes: '', coverLetter: ''
+          };
+          state.jobs.unshift(nj);
+          focusedJobId = nj.id;
+          saveState(); e.target.reset();
+          byId('addJobModal').classList.add('hidden');
+          renderAll(); showToast('Added ' + nj.company);
+        });
+
+        // Batch modal events
+        byId('closeBatchModal').addEventListener('click', function () { byId('batchModal').classList.add('hidden'); });
+        byId('cancelBatchBtn').addEventListener('click', function () { byId('batchModal').classList.add('hidden'); });
+        byId('batchJobTabs').addEventListener('click', function (e) {
+          var t = e.target.closest('[data-batch-tab]');
+          if (!t) return;
+          activeBatchIdx = Number(t.getAttribute('data-batch-tab'));
+          renderBatchTabs();
+        });
+        byId('batchCoverTextarea').addEventListener('input', function (e) {
+          if (batchJobIds[activeBatchIdx]) batchDrafts[batchJobIds[activeBatchIdx]] = e.target.value;
+        });
+        byId('copyTailoredBtn').addEventListener('click', function () {
+          var ta = byId('batchCoverTextarea'); ta.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          showToast('Copied tailored message');
+        });
+        byId('batchJumpOptimizeBtn').addEventListener('click', function () {
+          focusedJobId = batchJobIds[activeBatchIdx] || focusedJobId;
+          byId('batchModal').classList.add('hidden');
+          delete byId('optJdTextarea').dataset.custom;
+          switchTab('optimizer');
+        });
+        byId('confirmBatchApplyBtn').addEventListener('click', runBatchApply);
+
+        // ATS Optimizer Tab events
+        byId('optJobSelect').addEventListener('change', function (e) {
+          delete byId('optJdTextarea').dataset.custom;
+          focusedJobId = e.target.value;
+          var job = state.jobs.find(function (j) { return j.id === e.target.value; });
+          byId('optJdTextarea').value = job ? (job.description || '') : '';
+          updateFullAtsUI();
+        });
+        byId('optUseCustomJdBtn').addEventListener('click', function () {
+          byId('optJdTextarea').dataset.custom = '1';
+          byId('optJdTextarea').value = '';
+          byId('optJdTextarea').focus();
+          updateFullAtsUI();
+        });
+        byId('optResumeSelect').addEventListener('change', function (e) {
+          var r = state.profile.resumes[Number(e.target.value)];
+          if (r) {
+            state.resumeText = r.content; state.originalResumeText = r.content;
+            byId('optResumeTextarea').value = r.content;
+            byId('optOriginalTextarea').value = r.content;
+            byId('optOptimizedMirror').value = r.content;
+            updateFullAtsUI(); saveState();
+          }
+        });
+        byId('optUploadInput').addEventListener('change', function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var rd = new FileReader();
+          rd.onload = function (ev) {
+            var txt = String(ev.target.result || '');
+            state.resumeText = txt; state.originalResumeText = txt;
+            byId('optResumeTextarea').value = txt;
+            byId('optOriginalTextarea').value = txt;
+            byId('optOptimizedMirror').value = txt;
+            updateFullAtsUI(); saveState(); showToast('Loaded ' + f.name);
+          };
+          rd.readAsText(f);
+        });
+        byId('optViewCleanBtn').addEventListener('click', function () {
+          byId('optViewCleanBtn').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#0A0A0A] shadow-sm';
+          byId('optViewCompareBtn').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0A0A0A]';
+          byId('optCleanWrap').classList.remove('hidden'); byId('optCompareWrap').classList.add('hidden');
+        });
+        byId('optViewCompareBtn').addEventListener('click', function () {
+          byId('optViewCompareBtn').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#0A0A0A] shadow-sm';
+          byId('optViewCleanBtn').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0A0A0A]';
+          byId('optOriginalTextarea').value = state.originalResumeText || '';
+          byId('optOptimizedMirror').value = byId('optResumeTextarea').value || '';
+          byId('optCleanWrap').classList.add('hidden'); byId('optCompareWrap').classList.remove('hidden');
+        });
+        byId('optJdTextarea').addEventListener('input', updateFullAtsUI);
+        byId('optResumeTextarea').addEventListener('input', function () {
+          byId('optOptimizedMirror').value = byId('optResumeTextarea').value;
+          updateFullAtsUI(); saveState();
+        });
+        byId('optOptimizedMirror').addEventListener('input', function () {
+          byId('optResumeTextarea').value = byId('optOptimizedMirror').value;
+          updateFullAtsUI(); saveState();
+        });
+        byId('missingChips').addEventListener('click', function (e) {
+          var b = e.target.closest('[data-opt-inject]');
+          if (!b) return;
+          var kw = b.getAttribute('data-opt-inject');
+          var ta = byId('optResumeTextarea');
+          ta.value = ta.value.trim() + '\n- Production experience with ' + kw + ' and enterprise cloud systems.';
+          byId('optOptimizedMirror').value = ta.value;
+          updateFullAtsUI(); saveState(); showToast('Injected "' + kw + '"');
+        });
+        byId('loadSampleResumeBtn').addEventListener('click', function () {
+          state.resumeText = SAMPLE_RESUME; state.originalResumeText = SAMPLE_RESUME;
+          byId('optResumeTextarea').value = SAMPLE_RESUME;
+          byId('optOriginalTextarea').value = SAMPLE_RESUME;
+          byId('optOptimizedMirror').value = SAMPLE_RESUME;
+          updateFullAtsUI(); saveState(); showToast('Loaded sample resume');
+        });
+        byId('autoOptimizeBtn').addEventListener('click', function () {
+          var job = state.jobs.find(function (j) { return j.id === byId('optJobSelect').value; });
+          var m = computeAts(byId('optResumeTextarea').value, byId('optJdTextarea').value, job ? job.title : '');
+          if (!m.missing.length) { showToast('All detected keywords already present!'); return; }
+          state.originalResumeText = byId('optResumeTextarea').value;
+          var next = byId('optResumeTextarea').value.trim() + '\n\nROLE-ALIGNED SKILLS\n' + m.missing.map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1); }).join(', ');
+          byId('optResumeTextarea').value = next;
+          byId('optOriginalTextarea').value = state.originalResumeText;
+          byId('optOptimizedMirror').value = next;
+          updateFullAtsUI(); saveState(); showToast('Auto-added ' + m.missing.length + ' keywords!');
+        });
+        byId('saveResumeVersionBtn').addEventListener('click', function () {
+          var job = state.jobs.find(function (j) { return j.id === byId('optJobSelect').value; });
+          var name = (job ? job.company.replace(/\s+/g, '_') : 'Custom') + '_ATS_v' + (state.profile.resumes.length + 1) + '.txt';
+          state.profile.resumes.push({ name: name, content: byId('optResumeTextarea').value });
+          saveState(); renderOptimizer(); showToast('Saved ' + name);
+        });
+        byId('copyOptimizedBtn').addEventListener('click', function () {
+          var ta = byId('optResumeTextarea'); ta.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          showToast('Copied optimized resume');
+        });
+        byId('downloadTxtBtn').addEventListener('click', function () {
+          var blob = new Blob([byId('optResumeTextarea').value || ''], { type: 'text/plain;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a'); a.href = url; a.download = 'rovelia-optimized-resume.txt';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        });
+        byId('printPdfBtn').addEventListener('click', function () { window.print(); });
+
+        // Tracker events + drag-and-drop + sort
+        byId('trackerViewKanban').addEventListener('click', function () {
+          trackerMode = 'kanban';
+          byId('trackerViewKanban').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0A0A0A] shadow-sm';
+          byId('trackerViewTable').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0A0A0A]';
+          renderTracker();
+        });
+        byId('trackerViewTable').addEventListener('click', function () {
+          trackerMode = 'table';
+          byId('trackerViewTable').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0A0A0A] shadow-sm';
+          byId('trackerViewKanban').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0A0A0A]';
+          renderTracker();
+        });
+        document.querySelectorAll('[data-sort]').forEach(function (th) {
+          th.addEventListener('click', function () {
+            var k = th.getAttribute('data-sort');
+            if (sortKey === k) sortAsc = !sortAsc;
+            else { sortKey = k; sortAsc = true; }
+            renderTracker();
+          });
+        });
+        byId('tab-tracker').addEventListener('change', function (e) {
+          var sel = e.target.closest('[data-status-job]');
+          if (!sel) return;
+          var job = state.jobs.find(function (j) { return j.id === sel.getAttribute('data-status-job'); });
+          if (job) { job.status = sel.value; saveState(); syncStatusPatch(job, job.status); renderKPIs(); renderTracker(); showToast('Moved to ' + job.status); }
+        });
+        byId('tab-tracker').addEventListener('click', function (e) {
+          var ed = e.target.closest('[data-edit-job]');
+          if (!ed) return;
+          var job = state.jobs.find(function (j) { return j.id === ed.getAttribute('data-edit-job'); });
+          if (!job) return;
+          editingJobId = job.id;
+          byId('editModalTitle').textContent = job.title;
+          byId('editModalSubtitle').textContent = job.company + ' · ' + job.location;
+          byId('editJobStatus').innerHTML = STATUSES.map(function (st) { return '<option value="' + esc(st) + '" ' + (st === job.status ? 'selected' : '') + '>' + esc(st) + '</option>'; }).join('');
+          byId('editJobNotes').value = job.notes || '';
+          byId('editJobCover').value = job.coverLetter || '';
+          byId('editJobModal').classList.remove('hidden');
+        });
+        byId('kanbanBoard').addEventListener('dragstart', function (e) {
+          var c = e.target.closest('[data-drag-job]'); if (c) draggedJobId = c.getAttribute('data-drag-job');
+        });
+        byId('kanbanBoard').addEventListener('dragover', function (e) {
+          var col = e.target.closest('[data-drop-status]'); if (col) { e.preventDefault(); col.classList.add('drag-over'); }
+        });
+        byId('kanbanBoard').addEventListener('dragleave', function (e) {
+          var col = e.target.closest('[data-drop-status]'); if (col) col.classList.remove('drag-over');
+        });
+        byId('kanbanBoard').addEventListener('drop', function (e) {
+          var col = e.target.closest('[data-drop-status]');
+          if (!col || !draggedJobId) return;
+          e.preventDefault(); col.classList.remove('drag-over');
+          var st = col.getAttribute('data-drop-status');
+          var job = state.jobs.find(function (j) { return j.id === draggedJobId; });
+          if (job && job.status !== st) {
+            job.status = st; saveState(); syncStatusPatch(job, st); renderKPIs(); renderTracker(); showToast('Moved ' + job.company + ' to ' + st);
+          }
+          draggedJobId = null;
+        });
+        byId('closeEditModal').addEventListener('click', function () { byId('editJobModal').classList.add('hidden'); });
+        byId('cancelEditModal').addEventListener('click', function () { byId('editJobModal').classList.add('hidden'); });
+        byId('saveEditModalBtn').addEventListener('click', function () {
+          var job = state.jobs.find(function (j) { return j.id === editingJobId; });
+          if (job) {
+            job.status = byId('editJobStatus').value;
+            job.notes = byId('editJobNotes').value;
+            job.coverLetter = byId('editJobCover').value;
+            saveState(); syncStatusPatch(job, job.status); renderKPIs(); renderTracker(); showToast('Saved changes');
+          }
+          byId('editJobModal').classList.add('hidden');
+        });
+        byId('exportCsvBtn').addEventListener('click', function () {
+          var tracked = state.jobs.filter(function (j) { return !!j.status; });
+          var rows = [['Role', 'Company', 'Source', 'Location', 'Status', 'Date', 'Notes', 'URL']];
+          tracked.forEach(function (j) { rows.push([j.title, j.company, j.source, j.location, j.status, j.datePosted || '', j.notes || '', j.url || '']); });
+          var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c || '').replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a'); a.href = url; a.download = 'rovelia-applications.csv';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+          showToast('Exported rovelia-applications.csv');
+        });
+
+        // Profile events
+        byId('saveProfileBtn').addEventListener('click', function () {
+          state.profile.name = byId('profName').value.trim();
+          state.profile.email = byId('profEmail').value.trim();
+          state.profile.phone = byId('profPhone').value.trim();
+          state.profile.location = byId('profLocation').value.trim();
+          state.profile.linkedin = byId('profLinkedin').value.trim();
+          saveState(); renderProfile(); showToast('Master Profile saved');
+        });
+        byId('testBackendBtn').addEventListener('click', function () {
+          state.apiBaseUrl = (byId('apiBaseUrlInput').value || '').trim() || DEFAULT_API_BASE;
+          saveState(); fetchBackendJobs(false);
+        });
+        byId('addResumeVersionBtn').addEventListener('click', function () {
+          var name = (byId('newResumeNameInput').value || '').trim();
+          if (!name) return;
+          state.profile.resumes.push({ name: name, content: state.resumeText || SAMPLE_RESUME });
+          byId('newResumeNameInput').value = '';
+          saveState(); renderProfile(); showToast('Added resume version');
+        });
+        byId('resumeVersionsList').addEventListener('click', function (e) {
+          var l = e.target.closest('[data-load-res]');
+          if (l) {
+            var r = state.profile.resumes[Number(l.getAttribute('data-load-res'))];
+            if (r) { state.resumeText = r.content; state.originalResumeText = r.content; switchTab('optimizer'); showToast('Loaded ' + r.name); }
+            return;
+          }
+          var d = e.target.closest('[data-del-res]');
+          if (d) {
+            if (state.profile.resumes.length <= 1) { showToast('Keep at least one resume', 'error'); return; }
+            state.profile.resumes.splice(Number(d.getAttribute('data-del-res')), 1);
+            saveState(); renderProfile();
+          }
+        });
+        byId('templateTextarea').addEventListener('input', updateTemplatePreview);
+        document.querySelectorAll('[data-insert-var]').forEach(function (btn) {
+          btn.addEventListener('click', function () { byId('templateTextarea').value += ' ' + btn.getAttribute('data-insert-var'); updateTemplatePreview(); });
+        });
+        byId('saveTemplateBtn').addEventListener('click', function () {
+          state.profile.template = byId('templateTextarea').value; saveState(); showToast('Cover letter template saved');
+        });
+
+        // Analytics goal
+        byId('goalMinusBtn').addEventListener('click', function () { state.dailyGoal = Math.max(1, (Number(state.dailyGoal) || 5) - 1); saveState(); renderKPIs(); renderAnalytics(); });
+        byId('goalPlusBtn').addEventListener('click', function () { state.dailyGoal = Math.min(100, (Number(state.dailyGoal) || 5) + 1); saveState(); renderKPIs(); renderAnalytics(); });
+        byId('dailyGoalInput').addEventListener('change', function (e) { state.dailyGoal = Math.max(1, Math.min(100, Number(e.target.value) || 5)); saveState(); renderKPIs(); renderAnalytics(); });
+
+        // Silent backend check on load
+        fetchBackendJobs(true);
+      });
+    })();
+  </script>
+</body>
+</html>
